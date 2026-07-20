@@ -1,0 +1,325 @@
+<script src="https://js.stripe.com/v3/"></script>
+
+<div class="container mt-4">
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Shopping Cart</h2>
+        <a href="/" class="btn btn-sm btn-success">← Back To Home</a>
+    </div>
+
+    <% if (cartList.length === 0) { %>
+        <div class="alert alert-warning">Cart Empty</div>
+    <% } else { %>
+
+        <% let total = 0; %>
+
+        <% cartList.forEach(item => { %>
+            <% total += item.productId.price * item.count; %>
+            <div class="card mb-3" id="cart-item-<%= item._id %>">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-2">
+                            <img src="/<%= item.productId.imageUrl %>" class="img-fluid rounded" />
+                        </div>
+                        <div class="col-md-4">
+                            <h5><%= item.productId.title %></h5>
+                            <small><%= item.productId.author %></small>
+                        </div>
+                        <div class="col-md-2 product-price" data-price="<%= item.productId.price %>">₹<%= item.productId.price %></div>
+                        <div class="col-md-2">Qty: <span class="qty-count"><%= item.count %></span></div>
+                        <div class="col-md-2 d-flex align-items-center gap-2">
+                            <button class="btn btn-success btn-sm" onclick="plusCart('<%= item._id %>')">+</button>
+                            <button class="btn btn-warning btn-sm" onclick="minusCart('<%= item._id %>')">-</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteCart('<%= item._id %>')">Remove</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        <% }) %>
+
+        <div class="row justify-content-end mt-3">
+            <div class="col-md-4">
+                <div class="card border-info">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-3">
+                            <h5 class="text-info">Total (USD)</h5>
+                            <h5 class="text-info fw-bold main-total-display">₹<%= total %></h5>
+                        </div>
+                        <button class="btn btn-success w-100" onclick="openSummary()">Summary</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    <% } %>
+</div>
+
+<!-- Order Summary Modal -->
+<div class="modal fade" id="summaryModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fa fa-shopping-cart"></i> Order Summary</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5 class="text-info mb-3">PickUp Details:</h5>
+                        <div class="mb-3">
+                            <label class="form-label fw-bold text-info">Select Saved Address:</label>
+                            <select id="ddlAddress" class="form-select border-info" onchange="fillAddress()">
+                                <option value="0">-- Select Saved Address --</option>
+                                <option value="1"
+                                    data-name="<%= currentUser ? currentUser.name : '' %>"
+                                    data-phone="<%= currentUser ? currentUser.phoneNumber : '' %>"
+                                    data-street="<%= currentUser ? currentUser.streetAddress : '' %>"
+                                    data-city="<%= currentUser ? currentUser.city : '' %>"
+                                    data-state="<%= currentUser ? currentUser.state : '' %>"
+                                    data-postal="<%= currentUser ? currentUser.postalCode : '' %>">My Profile
+                                </option>
+                            </select>
+                        </div>
+                        <hr />
+                        <div class="mb-2 row">
+                            <label class="col-4 col-form-label">Name</label>
+                            <div class="col-8"><input type="text" id="txtName" class="form-control" /></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-4 col-form-label">Phone</label>
+                            <div class="col-8"><input type="text" id="txtPhone" class="form-control" /></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-4 col-form-label">Street Address</label>
+                            <div class="col-8"><input type="text" id="txtStreet" class="form-control" /></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-4 col-form-label">City</label>
+                            <div class="col-8"><input type="text" id="txtCity" class="form-control" /></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-4 col-form-label">State</label>
+                            <div class="col-8"><input type="text" id="txtState" class="form-control" /></div>
+                        </div>
+                        <div class="mb-2 row">
+                            <label class="col-4 col-form-label">Postal Code</label>
+                            <div class="col-8"><input type="text" id="txtPostal" class="form-control" /></div>
+                        </div>
+                        <p class="text-danger mt-3" style="font-size:13px;">
+                            Estimate Arrival Date:
+                            <%= new Date(Date.now() + 7*24*60*60*1000).toDateString() %>
+                            -
+                            <%= new Date(Date.now() + 14*24*60*60*1000).toDateString() %>
+                        </p>
+                    </div>
+                    <div class="col-md-6">
+                        <h5 class="text-info mb-3">Order Summary:</h5>
+                        <ul class="list-group" id="modal-summary-list">
+                            <% if (typeof cartList !== 'undefined') { %>
+                                <% let orderTotal = 0; %>
+                                <% cartList.forEach(item => { %>
+                                    <% orderTotal += item.productId.price * item.count; %>
+                                    <li class="list-group-item d-flex justify-content-between" id="modal-item-<%= item._id %>">
+                                        <div>
+                                            <h6 class="my-0"><%= item.productId.title %></h6>
+                                            <small class="text-muted">Quantity: <span class="modal-qty"><%= item.count %></span></small>
+                                        </div>
+                                        <span class="text-muted item-total-cost" data-price="<%= item.productId.price %>">₹<%= item.productId.price * item.count %></span>
+                                    </li>
+                                <% }) %>
+                                <li class="list-group-item d-flex justify-content-between bg-light">
+                                    <strong class="text-info">Total (USD)</strong>
+                                    <strong class="text-info modal-total-display">₹<%= orderTotal %></strong>
+                                </li>
+                            <% } %>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Back to Cart</button>
+                <button class="btn btn-success" onclick="placeOrder()">Place Order</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Stripe Payment Modal -->
+<div id="stripeModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.7); z-index:9999; justify-content:center; align-items:center;">
+    <div style="background:white; padding:30px; border-radius:10px; width:420px;">
+        <h5 class="text-center mb-1">Book Ha Project</h5>
+        <p class="text-center text-muted mb-3">Order Payment</p>
+        <div id="card-element" class="form-control mb-3" style="padding:12px; height:45px;"></div>
+        <div id="card-errors" class="text-danger mb-2" style="font-size:13px;"></div>
+        <button id="payBtn" class="btn btn-primary w-100 mb-2">Pay <span id="stripeAmount"></span></button>
+        <button class="btn btn-secondary w-100" onclick="document.getElementById('stripeModal').style.display='none'">Cancel</button>
+    </div>
+</div>
+
+<script>
+let stripeInstance = null;
+let cardElement = null;
+
+function updateCartUI(id, operationalChange) {
+    const itemRow = document.getElementById(`cart-item-${id}`);
+    if (!itemRow) return;
+    const qtySpan = itemRow.querySelector('.qty-count');
+    let currentQty = parseInt(qtySpan.textContent);
+    currentQty += operationalChange;
+    if (currentQty < 1) return;
+    qtySpan.textContent = currentQty;
+    const modalItem = document.getElementById(`modal-item-${id}`);
+    if (modalItem) {
+        modalItem.querySelector('.modal-qty').textContent = currentQty;
+        const itemPrice = parseFloat(itemRow.querySelector('.product-price').getAttribute('data-price'));
+        modalItem.querySelector('.item-total-cost').textContent = '₹' + (itemPrice * currentQty);
+    }
+    recalculateGrandTotal();
+}
+
+function recalculateGrandTotal() {
+    let grandTotal = 0;
+    document.querySelectorAll('.card.mb-3').forEach(item => {
+        const price = parseFloat(item.querySelector('.product-price').getAttribute('data-price'));
+        const qty = parseInt(item.querySelector('.qty-count').textContent);
+        grandTotal += (price * qty);
+    });
+    document.querySelector('.main-total-display').textContent = '₹' + grandTotal;
+    const modalTotal = document.querySelector('.modal-total-display');
+    if (modalTotal) modalTotal.textContent = '₹' + grandTotal;
+}
+
+function openSummary() {
+    document.getElementById('txtName').value   = '<%= currentUser ? currentUser.name : "" %>';
+    document.getElementById('txtPhone').value  = '<%= currentUser ? currentUser.phoneNumber : "" %>';
+    document.getElementById('txtStreet').value = '<%= currentUser ? currentUser.streetAddress : "" %>';
+    document.getElementById('txtCity').value   = '<%= currentUser ? currentUser.city : "" %>';
+    document.getElementById('txtState').value  = '<%= currentUser ? currentUser.state : "" %>';
+    document.getElementById('txtPostal').value = '<%= currentUser ? currentUser.postalCode : "" %>';
+    new bootstrap.Modal(document.getElementById('summaryModal')).show();
+}
+
+function fillAddress() {
+    const sel = document.getElementById('ddlAddress');
+    const opt = sel.options[sel.selectedIndex];
+    if (sel.value !== '0') {
+        document.getElementById('txtName').value   = opt.dataset.name   || '';
+        document.getElementById('txtPhone').value  = opt.dataset.phone  || '';
+        document.getElementById('txtStreet').value = opt.dataset.street || '';
+        document.getElementById('txtCity').value   = opt.dataset.city   || '';
+        document.getElementById('txtState').value  = opt.dataset.state  || '';
+        document.getElementById('txtPostal').value = opt.dataset.postal || '';
+    }
+}
+
+async function placeOrder() {
+    const name          = document.getElementById('txtName').value;
+    const phoneNumber   = document.getElementById('txtPhone').value;
+    const streetAddress = document.getElementById('txtStreet').value;
+    const city          = document.getElementById('txtCity').value;
+    const state         = document.getElementById('txtState').value;
+    const postalCode    = document.getElementById('txtPostal').value;
+
+    if (!name || !phoneNumber || !streetAddress || !city) {
+        toastr.error("Please fill all pickup details!");
+        return;
+    }
+
+    const userId = localStorage.getItem('userId');
+
+    const res = await fetch('/order', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ applicationUserId: userId, name, phoneNumber, streetAddress, city, state, postalCode })
+    });
+
+    const data = await res.json();
+    if (!res.ok) { toastr.error(data.message || 'Error!'); return; }
+
+    bootstrap.Modal.getInstance(document.getElementById('summaryModal'))?.hide();
+
+    stripeInstance = Stripe(data.publishableKey);
+    const elements = stripeInstance.elements();
+    if (cardElement) { cardElement.destroy(); }
+    cardElement = elements.create('card');
+    document.getElementById('card-element').innerHTML = '';
+    cardElement.mount('#card-element');
+
+    document.getElementById('stripeAmount').innerText = '₹' + data.orderTotal;
+    document.getElementById('stripeModal').style.display = 'flex';
+
+    document.getElementById('payBtn').onclick = async () => {
+        document.getElementById('payBtn').disabled = true;
+        document.getElementById('payBtn').innerText = 'Processing...';
+        document.getElementById('card-errors').innerText = '';
+
+        const { paymentIntent, error } = await stripeInstance.confirmCardPayment(data.clientSecret, {
+            payment_method: { card: cardElement }
+        });
+
+      if (error) {
+    document.getElementById('card-errors').innerText = error.message;
+    document.getElementById('payBtn').disabled = false;
+    document.getElementById('payBtn').innerHTML = 'Pay <span id="stripeAmount">₹' + data.orderTotal + '</span>';
+
+    // ✅ Yeh add karo — Rejected status update karo
+    await fetch('/order/status', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            _id: data.orderId,
+            orderStatus: 'Rejected',
+            paymentStatus: 'Rejected'
+        })
+    });
+} else if (paymentIntent.status === 'succeeded') {
+
+    // Step 1: Status update karo
+    await fetch('/order/status', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            _id: data.orderId,
+            orderStatus: 'Approved',
+            paymentStatus: 'Approved',
+            transactionId: paymentIntent.id,
+            paymentDate: new Date()
+        })
+    });
+
+    toastr.success('Payment Successful! Order Placed!');
+    document.getElementById('stripeModal').style.display = 'none';
+
+    // Step 2: Confirmation page pe jao
+    setTimeout(() => window.location.href = '/order-confirmation/' + data.orderId, 2000);
+}
+    };
+}
+
+async function plusCart(id) {
+    const res = await fetch('/cart/plus', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _id: id }) });
+    if (res.ok) { updateCartUI(id, 1); } else { toastr.error('Something went wrong!'); }
+}
+
+async function minusCart(id) {
+    const itemRow = document.getElementById(`cart-item-${id}`);
+    if (!itemRow) return;
+    const qtySpan = itemRow.querySelector('.qty-count');
+    if (qtySpan && parseInt(qtySpan.textContent) <= 1) { toastr.warning('Minimum 1 quantity is required!'); return; }
+    const res = await fetch('/cart/minus', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _id: id }) });
+    if (res.ok) { updateCartUI(id, -1); } else { toastr.error('Something went wrong!'); }
+}
+
+async function deleteCart(id) {
+    const res = await fetch('/cart', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _id: id }) });
+    if (res.ok) {
+        toastr.success('Item Removed');
+        const itemRow = document.getElementById(`cart-item-${id}`);
+        if (itemRow) itemRow.remove();
+        const modalItem = document.getElementById(`modal-item-${id}`);
+        if (modalItem) modalItem.remove();
+        recalculateGrandTotal();
+        if (document.querySelectorAll('.card.mb-3').length === 0) { location.reload(); }
+    }
+}
+</script>

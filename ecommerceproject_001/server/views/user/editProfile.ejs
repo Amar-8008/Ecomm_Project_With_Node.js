@@ -1,0 +1,75 @@
+<div class="row justify-content-center">
+    <div class="col-md-7">
+        <div class="card mt-4">
+            <div class="card-header bg-primary text-white">
+                <h4>Edit Profile</h4>
+            </div>
+            <div class="card-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Name</label>
+                        <input type="text" id="ep_name" class="form-control" value="<%= user.name %>" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Email</label>
+                        <input type="email" id="ep_email" class="form-control" value="<%= user.email %>" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Phone Number</label>
+                        <input type="text" id="ep_phone" class="form-control" value="<%= user.phoneNumber || '' %>" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Street Address</label>
+                        <input type="text" id="ep_street" class="form-control" value="<%= user.streetAddress || '' %>" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">City</label>
+                        <input type="text" id="ep_city" class="form-control" value="<%= user.city || '' %>" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">State</label>
+                        <input type="text" id="ep_state" class="form-control" value="<%= user.state || '' %>" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Postal Code</label>
+                        <input type="text" id="ep_postal" class="form-control" value="<%= user.postalCode || '' %>" />
+                    </div>
+                </div>
+
+                <div class="mt-4 d-flex gap-2">
+                    <button class="btn btn-secondary" onclick="window.location.href='/'">Cancel</button>
+                    <button class="btn btn-primary" onclick="saveProfile()">Save</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function saveProfile() {
+    const body = {
+        _id: "<%= user._id %>",
+        name: document.getElementById('ep_name').value,
+        email: document.getElementById('ep_email').value,
+        phoneNumber: document.getElementById('ep_phone').value,
+        streetAddress: document.getElementById('ep_street').value,
+        city: document.getElementById('ep_city').value,
+        state: document.getElementById('ep_state').value,
+        postalCode: document.getElementById('ep_postal').value,
+    };
+
+    const res = await fetch('/user/editProfile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+    });
+
+    const data = await res.json();
+    if (res.ok) {
+        toastr.success(data.message);
+        setTimeout(() => window.location.href = '/', 1500);
+    } else {
+        toastr.error(data.message);
+    }
+}
+</script>

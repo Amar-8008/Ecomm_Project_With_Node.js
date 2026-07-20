@@ -1,0 +1,167 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Company List</h2>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Company</button>
+</div>
+
+<table id="tblCompany" class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>City</th>
+            <th>Phone</th>
+            <th>Authorized</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <% companyList.forEach((c, i) => { %>
+        <tr>
+            <td><%= i + 1 %></td>
+            <td><%= c.name %></td>
+            <td><%= c.city %></td>
+            <td><%= c.phoneNumber %></td>
+            <td>
+                <% if (c.isAuthorizedCompany) { %>
+                    <span class="badge bg-success">Yes</span>
+                <% } else { %>
+                    <span class="badge bg-secondary">No</span>
+                <% } %>
+            </td>
+            <td>
+                <button class="btn btn-warning btn-sm" onclick="openEditModal('<%= JSON.stringify(c) %>')">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCompany('<%= c._id %>')">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+        <% }) %>
+    </tbody>
+</table>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Add Company</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="addName" class="form-control mb-2" placeholder="Company Name" />
+                <input type="text" id="addCity" class="form-control mb-2" placeholder="City" />
+                <input type="text" id="addState" class="form-control mb-2" placeholder="State" />
+                <input type="text" id="addPhone" class="form-control mb-2" placeholder="Phone" />
+                <input type="text" id="addPostal" class="form-control mb-2" placeholder="Postal Code" />
+                <div class="form-check">
+                    <input type="checkbox" id="addAuthorized" class="form-check-input" />
+                    <label class="form-check-label">Authorized Company</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="saveCompany()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">Edit Company</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId" />
+                <input type="text" id="editName" class="form-control mb-2" placeholder="Company Name" />
+                <input type="text" id="editCity" class="form-control mb-2" placeholder="City" />
+                <input type="text" id="editState" class="form-control mb-2" placeholder="State" />
+                <input type="text" id="editPhone" class="form-control mb-2" placeholder="Phone" />
+                <input type="text" id="editAddress" class="form-control mb-2" placeholder="Address" />
+                <input type="text" id="editPostal" class="form-control mb-2" placeholder="Postal Code" />
+                <div class="form-check">
+                    <input type="checkbox" id="editAuthorized" class="form-check-input" />
+                    <label class="form-check-label">Authorized Company</label>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-warning" onclick="updateCompany()">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function () {
+        $('#tblCompany').DataTable();
+    });
+
+    function openAddModal() {
+        new bootstrap.Modal(document.getElementById('addModal')).show();
+    }
+
+    function openEditModal(dataStr) {
+        const c = JSON.parse(dataStr);
+        document.getElementById('editId').value = c._id;
+        document.getElementById('editName').value = c.name;
+        document.getElementById('editCity').value = c.city;
+        document.getElementById('editState').value = c.state;
+        document.getElementById('editPhone').value = c.phoneNumber;
+        document.getElementById('editAddress').value = c.streetAddress;
+        document.getElementById('editPostal').value = c.postalCode;
+        document.getElementById('editAuthorized').checked = c.isAuthorizedCompany;
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+async function saveCompany() {
+    const body = {
+        name: document.getElementById('addName').value,
+        city: document.getElementById('addCity').value,
+        state: document.getElementById('addState').value,
+        phoneNumber: document.getElementById('addPhone').value,
+        streetAddress: '',   // ← Add modal mein field nahi hai toh empty rakho
+        postalCode: document.getElementById('addPostal').value,
+        isAuthorizedCompany: document.getElementById('addAuthorized').checked
+    };
+    const res = await fetch('/company', { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json' }, 
+        body: JSON.stringify(body) 
+    });
+    if (res.ok) { 
+        toastr.success('Company Added!'); 
+        setTimeout(() => location.reload(), 1000); 
+    }
+}
+
+    async function updateCompany() {
+        const body = {
+            _id: document.getElementById('editId').value,
+            name: document.getElementById('editName').value,
+            city: document.getElementById('editCity').value,
+            state: document.getElementById('editState').value,
+            phoneNumber: document.getElementById('editPhone').value,
+            streetAddress: document.getElementById('editAddress').value,
+            postalCode: document.getElementById('editPostal').value,
+            isAuthorizedCompany: document.getElementById('editAuthorized').checked
+        };
+        const res = await fetch('/company', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        if (res.ok) { toastr.success('Company Updated!'); setTimeout(() => location.reload(), 1000); }
+    }
+
+    async function deleteCompany(id) {
+        swal({ title: "Delete?", icon: "warning", buttons: true, dangerMode: true })
+        .then(async (confirmed) => {
+            if (confirmed) {
+                const res = await fetch('/company', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ _id: id }) });
+                if (res.ok) { toastr.success('Company Deleted!'); setTimeout(() => location.reload(), 1000); }
+            }
+        });
+    }
+</script>

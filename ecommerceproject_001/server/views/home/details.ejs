@@ -1,0 +1,320 @@
+<div class="container py-5">
+
+<div class="card border-0 shadow-lg rounded-5 overflow-hidden">
+
+<div class="row g-0">
+
+<!-- LEFT : BOOK IMAGE -->
+
+<div class="col-lg-5 bg-white text-center p-5">
+
+<% if(product.imageUrl){ %>
+
+<img
+src="/<%= product.imageUrl %>"
+class="img-fluid rounded-4 shadow"
+style="max-height:550px;object-fit:contain;"
+alt="<%= product.title %>">
+
+<% } %>
+
+<div class="mt-4">
+
+<span class="badge bg-success fs-6 px-3 py-2">
+<i class="fas fa-check-circle"></i>
+In Stock
+</span>
+
+<span class="badge bg-danger fs-6 px-3 py-2 ms-2">
+20% OFF
+</span>
+
+</div>
+
+</div>
+
+<!-- RIGHT -->
+
+<div class="col-lg-7">
+
+<div class="p-5">
+
+<span class="badge bg-primary mb-3">
+
+<%= product.categoryId?.name || '-' %>
+
+</span>
+
+<span class="badge bg-warning text-dark mb-3 ms-2">
+
+<%= product.coverTypeId?.name || '-' %>
+
+</span>
+
+<h1 class="fw-bold mb-2">
+
+<%= product.title %>
+
+</h1>
+
+<h5 class="text-secondary mb-4">
+
+by <%= product.author %>
+
+</h5>
+
+<div class="mb-4">
+
+<h3 class="text-danger fw-bold d-inline">
+
+₹<%= product.price %>
+
+</h3>
+
+<del class="text-muted ms-3">
+
+₹<%= product.listPrice %>
+
+</del>
+
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 mb-4">
+
+<div class="card-body">
+
+<div class="row text-center">
+
+<div class="col">
+
+<h6 class="text-muted">
+
+1 - 49
+
+</h6>
+
+<h5 class="fw-bold text-primary">
+
+₹<%= product.price %>
+
+</h5>
+
+</div>
+
+<div class="col">
+
+<h6 class="text-muted">
+
+50 - 99
+
+</h6>
+
+<h5 class="fw-bold text-success">
+
+₹<%= product.price50 %>
+
+</h5>
+
+</div>
+
+<div class="col">
+
+<h6 class="text-muted">
+
+100+
+
+</h6>
+
+<h5 class="fw-bold text-danger">
+
+₹<%= product.price100 %>
+
+</h5>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<div class="bg-light rounded-4 p-4">
+
+<h5 class="fw-bold mb-3">
+
+<i class="fas fa-book-open text-primary"></i>
+
+Book Description
+
+</h5>
+
+<p class="text-secondary mb-0">
+
+<%= product.description %>
+
+</p>
+
+</div>
+                    <div class="row mt-4">
+
+    <div class="col-md-2">
+        <label class="fw-bold">
+            Quantity
+        </label>
+    </div>
+
+    <div class="col-md-10">
+
+        <div class="input-group" style="max-width:220px;">
+
+            <button
+                class="btn btn-outline-danger"
+                type="button"
+                onclick="decreaseQty()">
+
+                <i class="fas fa-minus"></i>
+
+            </button>
+
+            <input
+                type="number"
+                id="count"
+                class="form-control text-center fw-bold"
+                value="1"
+                min="1">
+
+            <button
+                class="btn btn-outline-success"
+                type="button"
+                onclick="increaseQty()">
+
+                <i class="fas fa-plus"></i>
+
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+<hr class="my-5">
+
+<div class="row">
+
+<div class="col-md-6 mb-3">
+
+<a
+href="/"
+class="btn btn-outline-secondary btn-lg w-100 rounded-pill">
+
+<i class="fas fa-arrow-left"></i>
+
+Back To Home
+
+</a>
+
+</div>
+
+<div class="col-md-6 mb-2">
+
+                    <button
+                        class="btn btn-primary w-100"
+                        onclick="addToCart('<%= product._id %>')">
+
+                        Add To Cart
+
+                    </button>
+
+                </div>
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+function increaseQty(){
+
+    let qty=document.getElementById("count");
+
+    qty.value=parseInt(qty.value)+1;
+
+}
+
+function decreaseQty(){
+
+    let qty=document.getElementById("count");
+
+    if(parseInt(qty.value)>1){
+
+        qty.value=parseInt(qty.value)-1;
+
+    }
+
+}
+
+async function addToCart(productId) {
+     console.log("UserId:", localStorage.getItem("userId"));
+
+    const userId = localStorage.getItem("userId");
+
+    if (!userId) {
+
+        swal({
+            title: "Login Required",
+            text: "Please login to add books to your cart.",
+            icon: "warning",
+            buttons: {
+                cancel: "Cancel",
+                confirm: "Login"
+            }
+        }).then((value) => {
+
+            if (value) {
+                window.location.href = "/user/login";
+            }
+
+        });
+
+        return;
+    }
+
+    const body = {
+        productId: productId,
+        applicationUserId: userId,
+        count: document.getElementById("count").value
+    };
+
+    const res = await fetch("/cart", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(body)
+    });
+
+    if (res.ok) {
+
+        toastr.success("Book Added To Cart ❤️");
+
+    }
+    else {
+
+        toastr.error("Unable To Add Book");
+
+    }
+
+
+
+}
+
+</script>

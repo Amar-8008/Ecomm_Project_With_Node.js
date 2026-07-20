@@ -1,0 +1,61 @@
+<div class="text-center mt-5">
+    <h1>📚 Welcome to Book Haven</h1>
+    <!-- <p>Node + Express + MongoDB + EJS</p> -->
+</div>
+<br/>
+<div class="row pb-3">
+
+    <% productList.forEach(product => { %>
+
+        <div class="col-lg-4 col-md-6 mb-4">
+
+            <div class="card h-100 border-primary">
+
+                <img
+                    src="/<%= product.imageUrl %>"
+                    class="card-img-top"
+                    style="height:350px; object-fit:cover;"
+                />
+
+                <div class="card-body">
+
+                    <h5 class="card-title">
+                        <%= product.title %>
+                    </h5>
+
+                    <p class="text-primary">
+                        by <strong><%= product.author %></strong>
+                    </p>
+
+                    <p>
+                        List Price:
+                        <strike>
+                            ₹<%= product.listPrice %>
+                        </strike>
+                    </p>
+
+                    <p class="text-danger">
+                        As low as:
+                        <strong>
+                            ₹<%= product.price100 %>
+                        </strong>
+                    </p>
+
+                </div>
+
+                <div class="card-footer bg-white">
+
+                    <a href="/product/details/<%= product._id %>"
+                    class="btn btn-primary w-100">
+                    Details
+                    </a>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    <% }) %>
+
+</div>

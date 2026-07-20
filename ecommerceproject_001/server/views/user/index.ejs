@@ -1,0 +1,230 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>User List</h2>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add User</button>
+</div>
+
+<!-- Add User Modal -->
+<div class="modal fade" id="addUserModal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Add New User</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3" autocomplete="off">
+
+                    <div class="col-md-6">
+                        <label>Name</label>
+                        <input type="text" class="form-control" id="m_name" placeholder="Full Name" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>Email</label>
+                        <input type="email" class="form-control" id="m_email" placeholder="Email" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>Phone</label>
+                        <input type="text" class="form-control" id="m_phoneNumber" placeholder="Phone Number" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>Street Address</label>
+                        <input type="text" class="form-control" id="m_streetAddress" placeholder="Street Address" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>City</label>
+                        <input type="text" class="form-control" id="m_city" placeholder="City" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>State</label>
+                        <input type="text" class="form-control" id="m_state" placeholder="State" autocomplete="off" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>Postal Code</label>
+                        <input type="text" class="form-control" id="m_postalCode" placeholder="Postal Code" autocomplete="off" />
+                    </div>
+
+                    <!-- Password -->
+                    <div class="col-md-6">
+                        <label>Password</label>
+                        <input type="password" class="form-control" id="m_password" placeholder="Password" autocomplete="new-password" />
+                    </div>
+                    <div class="col-md-6">
+                        <label>Confirm Password</label>
+                        <input type="password" class="form-control" id="m_confirmPassword" placeholder="Confirm Password" autocomplete="new-password" />
+                    </div>
+
+                    <!-- Role -->
+                    <div class="col-md-6">
+                        <label>Select Role</label>
+                        <select class="form-select" id="m_role" onchange="checkModalRole()">
+                            <option value="">-- Select Role --</option>
+                            <option value="Individual_User">Individual User</option>
+                            <option value="Employee_User">Employee User</option>
+                            <option value="Company_User">Company User</option>
+                        </select>
+                    </div>
+
+                    <!-- Company - sirf Company_User ke liye -->
+                    
+                    <div class="col-md-6" id="modalCompanyDiv" style="display:none;">
+                        <label>Select Company</label>
+                        <select class="form-select" id="m_companyId">
+                            <option value="">-- Select Company --</option>
+                        </select>
+                    </div>
+
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="addUser()">Add User</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- User Table -->
+<table id="tblUser" class="table table-bordered table-striped">
+    <thead class="table-dark">
+        <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Email</th>
+            <th>Role</th>
+            <th>Phone</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <% userList.forEach((u, i) => { %>
+        <tr>
+            <td><%= i + 1 %></td>
+            <td><%= u.name %></td>
+            <td><%= u.email %></td>
+            <td>
+                <% if (u.role === 'Admin_User') { %>
+                    <span class="badge bg-danger"><%= u.role %></span>
+                <% } else if (u.role === 'Employee_User') { %>
+                    <span class="badge bg-warning text-dark"><%= u.role %></span>
+                <% } else if (u.role === 'Company_User') { %>
+                    <span class="badge bg-info"><%= u.role %></span>
+                <% } else { %>
+                    <span class="badge bg-secondary"><%= u.role %></span>
+                <% } %>
+            </td>
+            <td><%= u.phoneNumber || '-' %></td>
+            <td>
+                <button class="btn btn-danger btn-sm" onclick="deleteUser('<%= u._id %>')">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+        <% }) %>
+    </tbody>
+</table>
+
+<script>
+    $(document).ready(function () {
+        $('#tblUser').DataTable();
+        
+    });
+
+    function openAddModal() {
+        // modal khulne pe fields clear karo
+        document.getElementById('m_name').value = '';
+        document.getElementById('m_email').value = '';
+        document.getElementById('m_password').value = '';
+        document.getElementById('m_confirmPassword').value = '';
+        document.getElementById('m_phoneNumber').value = '';
+        document.getElementById('m_streetAddress').value = '';
+        document.getElementById('m_city').value = '';
+        document.getElementById('m_state').value = '';
+        document.getElementById('m_postalCode').value = '';
+        document.getElementById('m_role').value = '';
+        document.getElementById('m_companyId').value = '';
+        document.getElementById('modalCompanyDiv').style.display = 'none';
+        loadCompanies();
+        new bootstrap.Modal(document.getElementById('addUserModal')).show();
+    }
+
+    function checkModalRole() {
+        const role = document.getElementById('m_role').value;
+        document.getElementById('modalCompanyDiv').style.display =
+            role === 'Company_User' ? 'block' : 'none';
+    }
+
+async function loadCompanies() {
+    try {
+        const res = await fetch('/api/companies');
+        const data = await res.json();
+        const select = document.getElementById('m_companyId');
+        
+        // ← pehle clear karo
+        select.innerHTML = '<option value="">-- Select Company --</option>';
+        
+        data.companyData.forEach(c => {
+            select.innerHTML += `<option value="${c._id}">${c.name}</option>`;
+        });
+    } catch (e) { console.log(e); }
+}
+
+    async function addUser() {
+        const password = document.getElementById('m_password').value;
+        const confirmPassword = document.getElementById('m_confirmPassword').value;
+
+        if (password !== confirmPassword) {
+            toastr.error("Passwords do not match!");
+            return;
+        }
+
+        const role = document.getElementById('m_role').value;
+        if (!role) {
+            toastr.error("Please select a role!");
+            return;
+        }
+
+        const body = {
+            name: document.getElementById('m_name').value,
+            email: document.getElementById('m_email').value,
+            password: password,
+            phoneNumber: document.getElementById('m_phoneNumber').value,
+            role: role,
+            streetAddress: document.getElementById('m_streetAddress').value,
+            city: document.getElementById('m_city').value,
+            state: document.getElementById('m_state').value,
+            postalCode: document.getElementById('m_postalCode').value,
+            companyId: document.getElementById('m_companyId').value || null,
+        };
+
+        const res = await fetch('/user/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body)
+        });
+
+        const data = await res.json();
+        if (res.ok) {
+            toastr.success(data.message);
+            setTimeout(() => location.reload(), 1500);
+        } else {
+            toastr.error(data.message);
+        }
+    }
+
+    async function deleteUser(id) {
+        swal({ title: "Delete?", icon: "warning", buttons: true, dangerMode: true })
+        .then(async (confirmed) => {
+            if (confirmed) {
+                const res = await fetch('/user', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ _id: id })
+                });
+                if (res.ok) {
+                    toastr.success('User Deleted!');
+                    setTimeout(() => location.reload(), 1000);
+                }
+            }
+        });
+    }
+</script>

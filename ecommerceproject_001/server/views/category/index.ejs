@@ -1,0 +1,131 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Category List</h2>
+    <button class="btn btn-primary" onclick="openAddModal()">+ Add Category</button>
+</div>
+
+<table id="tblCategory" class="table table-bordered table-striped">
+    <thead>
+        <tr>
+            <th>#</th>
+            <th>Name</th>
+            <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        <% categoryList.forEach((cat, i) => { %>
+        <tr>
+            <td><%= i + 1 %></td>
+            <td><%= cat.name %></td>
+            <td>
+                <button class="btn btn-warning btn-sm" onclick="openEditModal('<%= cat._id %>', '<%= cat.name %>')">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+                <button class="btn btn-danger btn-sm" onclick="deleteCategory('<%= cat._id %>')">
+                    <i class="fas fa-trash"></i> Delete
+                </button>
+            </td>
+        </tr>
+        <% }) %>
+    </tbody>
+</table>
+
+<!-- Add Modal -->
+<div class="modal fade" id="addModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">Add Category</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="text" id="addName" class="form-control" placeholder="Category Name" />
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-primary" onclick="saveCategory()">Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal fade" id="editModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">Edit Category</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editId" />
+                <input type="text" id="editName" class="form-control" placeholder="Category Name" />
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button class="btn btn-warning" onclick="updateCategory()">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // DataTable
+    $(document).ready(function () {
+        $('#tblCategory').DataTable();
+    });
+
+    function openAddModal() {
+        document.getElementById('addName').value = '';
+        new bootstrap.Modal(document.getElementById('addModal')).show();
+    }
+
+    function openEditModal(id, name) {
+        document.getElementById('editId').value = id;
+        document.getElementById('editName').value = name;
+        new bootstrap.Modal(document.getElementById('editModal')).show();
+    }
+
+    async function saveCategory() {
+        const name = document.getElementById('addName').value;  
+        const res = await fetch('/category', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name })
+        });
+        if (res.ok) {
+            toastr.success('Category Added!');
+            setTimeout(() => location.reload(), 1000);
+        }
+    }
+
+    async function updateCategory() {
+        const _id = document.getElementById('editId').value;
+        const name = document.getElementById('editName').value;
+        const res = await fetch('/category', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ _id, name })
+        });
+        if (res.ok) {
+            toastr.success('Category Updated!');
+            setTimeout(() => location.reload(), 1000);
+        }
+    }
+
+    async function deleteCategory(id) {
+        swal({ title: "Delete?", icon: "warning", buttons: true, dangerMode: true })
+        .then(async (confirmed) => {
+            if (confirmed) {
+                const res = await fetch('/category', {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ _id: id })
+                });
+                if (res.ok) {
+                    toastr.success('Category Deleted!');
+                    setTimeout(() => location.reload(), 1000);
+                }
+            }
+        });
+    }
+</script>

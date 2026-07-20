@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title><%= title %> - Book Haven</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.10.16/css/jquery.dataTables.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/css/toastr.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+    <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<nav class="navbar navbar-expand-sm navbar-dark bg-primary border-bottom mb-3">
+    <div class="container-fluid">
+        <a class="navbar-brand text-white fw-bold" href="/">📚 Book Haven</a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarNav">
+            <ul class="navbar-nav flex-grow-1">
+
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="/">Home</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="/about">About</a>
+                </li>
+
+                <!-- ─── CONTENT MANAGEMENT - sirf Admin + Employee ko dikhe (NAYA) ─── -->
+                <% if (session && session.user && ['Admin_User', 'Employee_User'].includes(session.user.role)) { %>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle text-white" data-bs-toggle="dropdown" href="#" role="button">
+                        Content Management
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="/category">Category</a>
+                        <a class="dropdown-item" href="/covertype">CoverType</a>
+                        <a class="dropdown-item" href="/product">Product</a>
+                    </div>
+                </li>
+                <% } %>
+                <!-- ──────────────────────────────────────────────────────────────── -->
+
+                <!-- ─── USER/COMPANY - sirf Admin ko dikhe (NAYA) ─────────────────── -->
+                <% if (session && session.user && session.user.role === 'Admin_User') { %>
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle text-white" data-bs-toggle="dropdown" href="#" role="button">
+                        User/Company
+                    </a>
+                    <div class="dropdown-menu">
+                        <a class="dropdown-item" href="/company">Company</a>
+                        <a class="dropdown-item" href="/user">User</a>
+                    </div>
+                </li>
+                <% } %>
+                <!-- ──────────────────────────────────────────────────────────────── -->
+
+                <!-- Cart - sab ke liye -->
+                <% if (session && session.user) { %>
+                <!-- Cart - sirf logged in users ke liye -->
+                <li class="nav-item">
+                    <a class="nav-link text-white" href="#" onclick="openCart()">
+                        <i class="fa fa-shopping-cart"></i>
+                        <span id="cartCount">(0)</span>
+                    </a>
+                </li>
+<% } %>
+
+            </ul>
+
+            <!-- ─── LOGIN/REGISTER vs LOGOUT (NAYA) ──────────────────────────────── -->
+            <ul class="navbar-nav">
+                <% if (session && session.user) { %>
+                    <!-- Logged in hai toh naam + Logout dikho -->
+
+
+                    <li class="nav-item dropdown">
+                        <a class="nav-link dropdown-toggle text-white" data-bs-toggle="dropdown" href="#" role="button">
+                            👤 <%= session.user.name %>
+                            <span class="badge bg-warning text-dark ms-1"><%= session.user.role %></span>
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end">
+                            <a class="dropdown-item" href="/user/editProfile">
+                                <i class="fas fa-user-edit"></i> Edit Profile
+                            </a>
+                            <a class="dropdown-item" href="/user/changePassword">
+                                <i class="fas fa-key"></i> Change Password
+                            </a>
+                        </div>
+                    </li>
+
+                    
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="#" onclick="logoutUser()">Logout</a>
+                    </li>
+                <% } else { %>
+                    <!-- Logged out hai toh Login + Register dikho -->
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="/user/login">Login</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-white" href="/user/register">Register</a>
+                    </li>
+                <% } %>
+            </ul>
+            <!-- ──────────────────────────────────────────────────────────────────── -->
+
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <%- body %>
+</div>
+
+<footer class="border-top footer text-muted mt-4 py-2">
+    <div class="container">
+        &copy; 2026 - Book Haven 
+    </div>
+</footer>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.datatables.net/1.10.16/js/jquery.dataTables.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/latest/js/toastr.min.js"></script>
+<script src="https://unpkg.com/sweetalert/dist/sweetalert.min.js"></script>
+
+<script>
+async function loadCartCount() {
+    const userId = localStorage.getItem("userId");
+    if (!userId) return;
+    try {
+        const res = await fetch('/api/cart/' + userId);
+        const data = await res.json();
+        let count = 0;
+        if (data.cartData) count = data.cartData.length;
+        document.getElementById('cartCount').innerText = `(${count})`;
+    } catch (err) {
+        console.log(err);
+    }
+}
+
+function openCart() {
+    const userId = localStorage.getItem("userId");
+    if (!userId) {
+        alert("Please Login First");
+        return;
+    }
+    window.location.href = "/cart/" + userId;
+}
+
+loadCartCount();
+</script>
+<script>
+
+function logoutUser(){
+
+    localStorage.removeItem("userId");
+
+    window.location.href="/user/logout";
+
+}
+
+</script>
+</body>
+</html>
